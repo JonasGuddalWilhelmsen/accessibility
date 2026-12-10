@@ -37,7 +37,6 @@ a few notes below flag where things are Red Hat–family specific.
 [`docs/speech-tts.md`](docs/speech-tts.md)
 
 - `opencode_duck.py` mutes Orca while other TTS is playing.
-- `orca_repeat.py` repeats the last spoken utterance (Insert+Left).
 - An example Orca profile set: [`orca/orca-backup.ini`](orca/orca-backup.ini).
 
 **AI TTS: OpenCode replies and documents** — [`opencode/`](opencode/),
@@ -48,8 +47,6 @@ a few notes below flag where things are Red Hat–family specific.
 - [`bin/read-doc`](bin/read-doc): read any document aloud (PDF, Office,
   Markdown, text) with Gemini TTS.
 - [`bin/read-piper`](bin/read-piper): the same, fully local with Piper.
-- [`bin/opencode-tts-repeat`](bin/opencode-tts-repeat): replay the last
-  reply (Super+Insert by default).
 
 **Low vision** — [`docs/screen-filters.md`](docs/screen-filters.md)
 

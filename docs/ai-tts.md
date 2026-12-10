@@ -24,8 +24,8 @@ How it works:
 3. Splits the text into sentence-boundary chunks and detects each chunk's
    language (Norwegian vs. English) so mixed-language replies are spoken with
    the right voice.
-4. Plays chunk by chunk with look-ahead, writing each chunk to
-   `/tmp/opencode-tts-last-<n>.wav` so it can be repeated later.
+4. Plays chunk by chunk with look-ahead; chunks are also cached to
+   `/tmp/opencode-tts-last-<n>.wav` as they play.
 
 Playback backends (`backend` in `opencode-tts.json`):
 
@@ -42,13 +42,6 @@ file backends), `volume` (`pw-play`). The OpenRouter key is read from
 this repository.
 
 Debugging: `OPENCODE_TTS_DEBUG=1` writes to `/tmp/opencode-tts-debug.log`.
-
-### Repeating the last reply
-
-[`bin/opencode-tts-repeat`](../bin/opencode-tts-repeat) stops any current
-playback and replays the `/tmp/opencode-tts-last-*.wav` files in order at the
-volume from `opencode-tts.json`. It is bound to Super+Insert in
-[the keybindings](keybindings.md).
 
 ## Reading documents aloud
 

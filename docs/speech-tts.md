@@ -97,17 +97,13 @@ In Orca's speech settings, choose Speech Dispatcher ("Spiel" here) and the
 Piper synthesizers; an example profile set (English, Norwegian, a typing
 profile) is kept in [`orca/orca-backup.ini`](../orca/orca-backup.ini).
 
-## Orca extensions
+## Orca extension
 
-[`orca/extensions/`](../orca/extensions/) holds two small Orca extensions.
-Copy them to `~/.local/share/orca/extensions/` and enable them in Orca's
+[`orca/extensions/`](../orca/extensions/) holds a small Orca extension.
+Copy it to `~/.local/share/orca/extensions/` and enable it in Orca's
 Preferences (Extensions tab).
 
 - `opencode_duck.py` — mutes Orca while the file
   `/tmp/opencode-tts.speaking` exists, so other TTS playback (OpenCode
   replies, `read-doc`, `read-piper`) is never talked over. It polls every
   150 ms and only unmutes what it muted itself.
-- `orca_repeat.py` — adds a command (Orca modifier + Left arrow, Insert +
-  Left by default) that repeats the most recent utterance. Chunks spoken
-  within 0.9 s are treated as one utterance to avoid repeating single
-  characters.
