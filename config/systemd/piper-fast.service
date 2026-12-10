@@ -1,0 +1,12 @@
+[Unit]
+Description=Persistent Piper TTS server (low-latency voice for Orca)
+After=sound.target
+
+[Service]
+# %h expands to the user's home directory in user units.
+ExecStart=%h/.local/bin/piper-fast-server
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=default.target

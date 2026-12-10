@@ -1,0 +1,26 @@
+# Example /etc/brltty.conf for a HumanWare Brailliant braille display.
+#
+# Replace the MAC address with your display's Bluetooth address. The helper
+# scripts in this directory (brltty-bt.sh, brltty-bt-debug.sh) can edit
+# /etc/brltty.conf for you; this file just documents the target state.
+
+# HumanWare Brailliant driver. The 'hw' driver covers the Brailliant BI
+# family over USB and Bluetooth.
+braille-driver hw
+braille-device bluetooth:AA:BB:CC:DD:EE:FF
+
+# Screen driver:
+#   a2  - read the screen through AT-SPI (needs brltty-at-spi2); the right
+#         choice when a screen reader such as Orca is running (brltty-atspi.sh)
+#   lx  - read the Linux console directly (brltty-revert.sh restores this)
+screen-driver lx
+
+# Norwegian 8-dot computer braille, without English contractions.
+# Use 'text-table no' for the standard Norwegian table, or 'no-custom' for a
+# local custom table. Set contraction-table to 'none' so an English
+# contraction table is not auto-selected.
+text-table no-custom
+contraction-table none
+
+# Local brlapi access, checked through polkit (typical desktop setup).
+api-parameters Auth=keyfile:/etc/brlapi.key+polkit

@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+"""read-doc -- read a document aloud with Gemini TTS while opening it.
+
+Usage:
+    cd ~/some/folder
+    tts example.pdf
+
+It opens the file in your default viewer, extracts its text, and speaks it
+through the Gemini TTS model on OpenRouter (same backend as the opencode TTS
+plugin).  Links and URLs are removed from the text so they are not read aloud.
+While audio plays it creates /tmp/opencode-tts.speaking, which the Orca
+"opencode_duck" extension watches, so the screen reader stays quiet.
+
+Controls (single keypress, no Enter needed):
+    during playback : q = quit, s = skip to next page/section
+    at a page break : Return = next, b = back, r = repeat, q = quit
+
+Environment overrides:
+    OPENROUTER_API_KEY   API key (falls back to ~/.local/share/opencode/auth.json)
+    READ_DOC_VOICE       voice name        (default: Leda)
+    READ_DOC_MODEL       TTS model         (default: google/gemini-3.8-flash-lite-tts)
+    READ_DOC_VOLUME      pw-play volume    (default: 0.75)
+    READ_DOC_LOCK        Orca-duck lock file (default: /tmp/opencode-tts.speaking)
+"""
+
+import argparse
+import json
+import os
+import queue
+import re
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+API_URL = "https://openrouter.ai/api/v1/audio/speech"
+DEFAULT_MODEL = os.environ.get("READ_DOC_MODEL", "google/gemini-3.8-flash-lite-tts")
+DEFAULT_VOICE = os.environ.get("READ_DOC_VOICE", "Leda")
+DEFAULT_VOLUME = os.environ.get("READ_DOC_VOLUME", "0.75")
+LOCK_FILE = Path(os.environ.get("READ_DOC_LOCK", "/tmp/opencode-tts.speaking"))
+
+TEXT_EXTS = {
+    ".txt", ".md", ".markdown", ".mdown", ".rst", ".csv", ".tsv", ".log",
+    ".json", ".yaml", ".yml", ".ini", ".cfg", ".conf", ".org", ".py", ".sh",
+    ".c", ".h", ".cpp", ".java", ".js", ".ts",
+}
+PANDOC_EXTS = {".html", ".htm", ".xhtml", ".docx", ".odt", ".rtf", ".epub"}
+
+# --------------------------------------------------------------------------- #
+# small helpers
+# --------------------------------------------------------------------------- #
+
+
+def eprint(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def have(cmd):
+    return shutil.which(cmd) is not None
+
+
+def get_key():
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if key:
+        return key.strip()
+    auth = Path.home() / ".local" / "share" / "opencode" / "auth.json"
+    try:
+        data = json.loads(auth.read_text())
+        entry = data.get("openrouter", {})
+        return entry.get("key") or entry.get("apiKey") or entry.get("access")
+    except Exception:
+        return None
+
+
+_ws = re.compile(r"[ \t\u00a0]+")
+_blank = re.compile(r"\n{3,}")
+_ctrl = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+# Link stripping: markdown images/links, autolinks, bare URLs and emails, plus
+# the empty brackets/parens left behind, so the reader never speaks a link.
+_md_image = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_md_link = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_md_ref_link = re.compile(r"\[([^\]]*)\]\[[^\]]*\]")
+_md_ref_def = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]*\S+[ \t]*$", re.MULTILINE)
+_url = re.compile(r"(?:https?://|ftp://|www\.)[^\s<>\"'`)\]}]+", re.IGNORECASE)
+_email = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_empty = re.compile(r"[(\[]\s*[)\]]|<>")
+
+
+def clean(text):
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = _ctrl.sub(" ", text)
+    text = _md_image.sub("", text)
+    text = _md_link.sub(r"\1", text)
+    text = _md_ref_link.sub(r"\1", text)
+    text = _md_ref_def.sub("", text)
+    text = _url.sub("", text)
+    text = _email.sub("", text)
+    text = _empty.sub("", text)
+    text = _ws.sub(" ", text)
+    text = _blank.sub("\n\n", text)
+    return text.strip()
+
+
+_sentence = re.compile(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])")
+
+
+def split_for_tts(text, limit=1600):
+    """Split text into TTS-sized chunks on paragraph/sentence boundaries."""
+    chunks, cur = [], ""
+    for para in text.split("\n\n"):
+        para = para.strip()
+        if not para:
+            continue
+        if len(para) > limit:
+            pieces = []
+            for sent in _sentence.split(para):
+                pieces.extend(sent[i:i + limit] for i in range(0, len(sent), limit))
+            para = "\n".join(pieces)
+            for piece in para.split("\n"):
+                piece = piece.strip()
+                if not piece:
+                    continue
+                if len(cur) + len(piece) + 1 > limit and cur:
+                    chunks.append(cur)
+                    cur = piece
+                else:
+                    cur = (cur + " " + piece).strip()
+            continue
+        if len(cur) + len(para) + 2 > limit and cur:
+            chunks.append(cur)
+            cur = para
+        else:
+            cur = (cur + "\n\n" + para).strip()
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+# --------------------------------------------------------------------------- #
+# text extraction -> list of (label, text) "units"
+# --------------------------------------------------------------------------- #
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+# Pandoc renders images as their alt text (e.g. "[a logo]"). This Lua filter
+# drops every Image element so images are never read aloud.
+NO_IMAGES_LUA = "function Image()\n  return {}\nend\n"
+
+
+def no_image_filter(tmp):
+    """Writes the drop-images Lua filter into tmp; returns its path or None."""
+    path = os.path.join(tmp, "no-images.lua")
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(NO_IMAGES_LUA)
+    except OSError:
+        return None
+    return path
+
+
+def pdf_units(path):
+    if not have("pdftotext"):
+        raise RuntimeError("pdftotext is required to read PDFs")
+    proc = run(["pdftotext", "-enc", "UTF-8", str(path), "-"])
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or "pdftotext failed")
+    raw_pages = proc.stdout.split("\f")
+    pages = [clean(p) for p in raw_pages]
+    while pages and not pages[-1]:
+        pages.pop()
+    if not pages:
+        raise RuntimeError("no extractable text (is it a scanned/image PDF?)")
+    total = len(pages)
+    return [(f"Page {i} of {total}", p) for i, p in enumerate(pages, 1) if p.strip()]
+
+
+def pandoc_text(path, filter_path=None):
+    cmd = ["pandoc", "-t", "plain", "--wrap=none"]
+    if filter_path:
+        cmd += ["--lua-filter", filter_path]
+    cmd.append(str(path))
+    proc = run(cmd)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or "pandoc failed")
+    return clean(proc.stdout)
+
+
+def soffice_text(path, tmp):
+    out = Path(tmp)
+    proc = run(["soffice", "--headless", f"-env:UserInstallation=file://{tmp}/lo",
+                "--convert-to", "txt:Text", "--outdir", str(out), str(path)])
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or "soffice failed")
+    made = out / (path.stem + ".txt")
+    if not made.exists():
+        raise RuntimeError("soffice produced no text output")
+    return clean(made.read_text(errors="replace"))
+
+
+def group_sections(text, limit=2600):
+    """Group paragraphs into page-sized sections."""
+    units, cur = [], ""
+    for para in text.split("\n\n"):
+        para = para.strip()
+        if not para:
+            continue
+        if len(cur) + len(para) + 2 > limit and cur:
+            units.append(cur)
+            cur = para
+        else:
+            cur = (cur + "\n\n" + para).strip()
+    if cur:
+        units.append(cur)
+    total = len(units)
+    return [(f"Section {i} of {total}", u) for i, u in enumerate(units, 1)]
+
+
+def load_units(path, tmp):
+    ext = path.suffix.lower()
+    flt = no_image_filter(tmp)
+    if ext == ".pdf":
+        return pdf_units(path)
+    if ext == ".doc":
+        return group_sections(soffice_text(path, tmp))
+    if ext in (".md", ".markdown", ".mdown", ".rst", ".org") and have("pandoc"):
+        return group_sections(pandoc_text(path, flt))
+    if ext in TEXT_EXTS:
+        return group_sections(clean(path.read_text(errors="replace")))
+    if ext in PANDOC_EXTS and have("pandoc"):
+        return group_sections(pandoc_text(path, flt))
+    if have("pandoc"):
+        try:
+            return group_sections(pandoc_text(path, flt))
+        except Exception:
+            pass
+    return group_sections(clean(path.read_text(errors="replace")))
+
+
+# --------------------------------------------------------------------------- #
+# TTS + playback
+# --------------------------------------------------------------------------- #
+
+
+def synth(text, key, model, voice, out_path):
+    body = json.dumps({
+        "model": model,
+        "voice": voice,
+        "input": text,
+        "response_format": "wav",
+    }).encode()
+    req = urllib.request.Request(
+        API_URL, data=body,
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+    )
+    last = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                data = resp.read()
+            Path(out_path).write_bytes(data)
+            return True
+        except urllib.error.HTTPError as exc:
+            last = f"HTTP {exc.code}: {exc.read()[:200].decode(errors='replace')}"
+            if exc.code in (401, 402, 403, 429):
+                break
+        except Exception as exc:  # network hiccup
+            last = str(exc)
+        import time
+        time.sleep(0.8 * (attempt + 1))
+    eprint(f"[read-doc] TTS failed: {last}")
+    return False
+
+
+class Controller:
+    """Handles /dev/tty single-key input in cbreak mode."""
+
+    def __init__(self):
+        self.fd = None
+        self.saved = None
+        if os.environ.get("READ_DOC_NONINTERACTIVE", "").lower() in ("1", "true", "yes"):
+            return
+        if os.name == "posix":
+            try:
+                self.fd = os.open("/dev/tty", os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                self.fd = None
+        if self.fd is not None:
+            try:
+                import termios
+                import tty
+                self.saved = termios.tcgetattr(self.fd)
+                tty.setcbreak(self.fd)
+                self._termios = termios
+            except Exception:
+                self.saved = None
+
+    @property
+    def interactive(self):
+        return self.fd is not None
+
+    def poll(self, timeout):
+        if self.fd is None:
+            return None
+        try:
+            r, _, _ = select.select([self.fd], [], [], timeout)
+        except InterruptedError:
+            return None
+        if not r:
+            return None
+        try:
+            data = os.read(self.fd, 1)
+        except OSError:
+            return None
+        return data.decode(errors="ignore") if data else ""
+
+    def wait_key(self):
+        while True:
+            ch = self.poll(0.2)
+            if ch:
+                return ch
+
+    def close(self):
+        if self.fd is not None and self.saved is not None:
+            try:
+                self._termios.tcsetattr(self.fd, self._termios.TCSADRAIN, self.saved)
+            except Exception:
+                pass
+        if self.fd is not None:
+            try:
+                os.close(self.fd)
+            except Exception:
+                pass
+        self.fd = None
+
+
+def play(path, ctl, volume):
+    """Play a wav, allowing q/s single keys. Returns 'done'|'quit'|'skip'."""
+    proc = subprocess.Popen(["pw-play", "--volume", str(volume), path])
+    try:
+        while proc.poll() is None:
+            ch = ctl.poll(0.15) if ctl.interactive else None
+            if ch:
+                if ch in ("q", "Q", "\x03"):
+                    proc.terminate()
+                    proc.wait()
+                    return "quit"
+                if ch in ("s", "S"):
+                    proc.terminate()
+                    proc.wait()
+                    return "skip"
+    finally:
+        if proc.poll() is None:
+            proc.wait()
+    return "done"
+
+
+def speak_unit(chunks, ctl, key, model, voice, volume, tmp):
+    """Speak all chunks of one unit with one-chunk look-ahead. Returns status."""
+    if not chunks:
+        return "done"
+
+    outq = queue.Queue(maxsize=2)
+    stop = threading.Event()
+    counter = iter(range(1, len(chunks) + 1))
+
+    def worker():
+        for text in chunks:
+            if stop.is_set():
+                break
+            n = next(counter)
+            out_path = os.path.join(tmp, f"chunk-{id(text)}-{n}.wav")
+            ok = synth(text, key, model, voice, out_path)
+            outq.put((ok, out_path))
+        outq.put(None)
+
+    th = threading.Thread(target=worker, daemon=True)
+    th.start()
+    status = "done"
+    try:
+        while True:
+            item = outq.get()
+            if item is None:
+                break
+            ok, out_path = item
+            if not ok:
+                continue
+            res = play(out_path, ctl, volume)
+            try:
+                os.unlink(out_path)
+            except OSError:
+                pass
+            if res != "done":
+                status = res
+                break
+    finally:
+        stop.set()
+        # drain and clean up anything the worker still produced
+        while True:
+            try:
+                item = outq.get_nowait()
+            except queue.Empty:
+                break
+            if item:
+                try:
+                    os.unlink(item[1])
+                except OSError:
+                    pass
+    return status
+
+
+# --------------------------------------------------------------------------- #
+# main
+# --------------------------------------------------------------------------- #
+
+
+def open_viewer(path):
+    if not have("xdg-open"):
+        return
+    try:
+        subprocess.Popen(["xdg-open", str(path)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except Exception as exc:
+        eprint(f"[read-doc] could not open viewer: {exc}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        prog="read-doc",
+        description="Read a document aloud with Gemini TTS while opening it.",
+    )
+    ap.add_argument("file", help="document to read (pdf, txt, md, docx, html, epub, ...)")
+    ap.add_argument("--voice", default=DEFAULT_VOICE)
+    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--volume", default=DEFAULT_VOLUME)
+    ap.add_argument("--start", type=int, default=1, help="first page/section (default 1)")
+    ap.add_argument("--no-open", action="store_true", help="do not open the viewer")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="only show the extraction/ chunk plan; no API, no audio")
+    args = ap.parse_args(argv)
+
+    path = Path(args.file).expanduser()
+    if not path.exists():
+        eprint(f"[read-doc] no such file: {path}")
+        return 1
+
+    key = get_key()
+    if not key and not args.dry_run:
+        eprint("[read-doc] no OpenRouter API key found "
+               "(set OPENROUTER_API_KEY or log in with opencode).")
+        return 1
+
+    tmp = tempfile.mkdtemp(prefix="read-doc-")
+    try:
+        units = load_units(path, tmp)
+    except Exception as exc:
+        eprint(f"[read-doc] could not read {path.name}: {exc}")
+        return 1
+
+    if args.dry_run:
+        print(f"{path}  ->  {len(units)} unit(s)")
+        for label, text in units:
+            chunks = split_for_tts(text)
+            print(f"  {label}: {len(text)} chars, {len(chunks)} chunk(s)")
+            for c in chunks:
+                print(f"      - {c[:70].replace(chr(10), ' ')}...")
+        return 0
+
+    start = max(1, args.start)
+    if start > len(units):
+        eprint(f"[read-doc] start {start} beyond last page/section ({len(units)})")
+        return 1
+
+    ctl = Controller()
+    lock_owned = False
+    try:
+        LOCK_FILE.write_text("1")
+        lock_owned = True
+    except Exception:
+        pass
+
+    if not args.no_open:
+        open_viewer(path)
+
+    header_chunk = f"Reading {path.name}. {units[start - 1][0]}."
+    nav_cue = "End of section. Press Return for the next, B to go back, R to repeat, or Q to quit."
+
+    try:
+        i = start - 1
+        while 0 <= i < len(units):
+            label, text = units[i]
+            eprint(f"[read-doc] {label} ({i + 1}/{len(units)})")
+            body = split_for_tts(text)
+            if i == start - 1:
+                chunks = [header_chunk] + body + [nav_cue]
+            else:
+                chunks = body + [nav_cue]
+
+            status = speak_unit(chunks, ctl, key, args.model, args.voice,
+                                args.volume, tmp)
+            if status == "quit":
+                break
+            if status == "skip":
+                i += 1
+                continue
+
+            if not ctl.interactive:
+                i += 1
+                continue
+
+            ch = ctl.wait_key()
+            if ch in ("q", "Q", "\x03"):
+                break
+            if ch in ("b", "B"):
+                i = max(start - 1, i - 1)
+            elif ch in ("r", "R"):
+                pass
+            elif ch in ("s", "S"):
+                i += 1
+            else:
+                i += 1
+    except KeyboardInterrupt:
+        pass
+    finally:
+        ctl.close()
+        if lock_owned:
+            try:
+                LOCK_FILE.unlink()
+            except OSError:
+                pass
+        shutil.rmtree(tmp, ignore_errors=True)
+    eprint("[read-doc] done.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

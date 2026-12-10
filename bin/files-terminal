@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Open a terminal in the folder shown by the active Files (Nautilus) window.
+
+Bound to Super+Alt+Enter. Reads the location breadcrumb from the active
+Nautilus window over AT-SPI and launches the terminal there. Does nothing if
+Files is not the active window.
+"""
+
+import os
+import subprocess
+
+import gi
+
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi  # noqa: E402
+
+TERMINAL = os.path.expanduser("~/.local/bin/terminator")
+
+
+def find_all(node, role, out):
+    try:
+        node_role = node.get_role_name()
+    except Exception:
+        return
+    if node_role == role:
+        out.append(node)
+    try:
+        count = node.get_child_count()
+    except Exception:
+        count = 0
+    for i in range(count):
+        try:
+            child = node.get_child_at_index(i)
+        except Exception:
+            child = None
+        if child:
+            find_all(child, role, out)
+
+
+def label_of(node):
+    labels = []
+    find_all(node, "label", labels)
+    for label in labels:
+        name = label.get_name() or ""
+        if name:
+            return name
+    return node.get_name() or ""
+
+
+def active_nautilus_segments():
+    desktop = Atspi.get_desktop(0)
+    for i in range(desktop.get_child_count()):
+        app = desktop.get_child_at_index(i)
+        app_name = (app.get_name() or "").lower()
+        if "nautilus" not in app_name and "files" not in app_name:
+            continue
+        for j in range(app.get_child_count()):
+            window = app.get_child_at_index(j)
+            try:
+                if not window.get_state_set().contains(Atspi.StateType.ACTIVE):
+                    continue
+            except Exception:
+                continue
+            toolbars = []
+            find_all(window, "tool bar", toolbars)
+            for toolbar in toolbars:
+                buttons = []
+                find_all(toolbar, "button", buttons)
+                segments = []
+                for button in buttons:
+                    labels = []
+                    find_all(button, "label", labels)
+                    if not labels:
+                        continue
+                    segments.append(label_of(button))
+                if segments:
+                    return segments
+    return None
+
+
+def main():
+    segments = active_nautilus_segments()
+    if not segments:
+        return
+
+    first = segments[0].lower()
+    if first in ("home", "hjem"):
+        base = os.path.expanduser("~")
+        parts = segments[1:]
+    elif first in ("/", "filesystem", "computer", "root"):
+        base = "/"
+        parts = segments[1:]
+    else:
+        base = "/"
+        parts = segments
+
+    path = os.path.join(base, *parts) if parts else base
+    if os.environ.get("FILES_TERMINAL_DRYRUN"):
+        print(path)
+        return
+    subprocess.Popen([TERMINAL, "--working-directory", path])
+
+
+if __name__ == "__main__":
+    main()

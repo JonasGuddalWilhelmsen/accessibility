@@ -1,0 +1,7 @@
+{
+  "backend": "openrouter",
+  "voice": "Leda",
+  "model": "google/gemini-3.8-flash-lite-tts",
+  "speed": 1.5,
+  "volume": 1.1
+}

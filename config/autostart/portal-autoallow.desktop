@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Braille Remote Desktop Auto-Approve
+Comment=Automatically approves the GNOME Remote Desktop input dialog used by xbrlapi/Xwayland so braille typing does not require manual consent
+Exec=sh -c "exec ~/.local/bin/portal-autoallow.py"
+Icon=preferences-desktop-accessibility
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

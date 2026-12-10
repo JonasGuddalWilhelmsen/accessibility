@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Persistent multi-voice Piper server for low-latency speech.
+
+Keeps one Piper process per voice model loaded at all times, so switching
+voices in Orca never pays the ~1.5-2s model-reload cost. Speech-dispatcher
+talks to it through the matching piper-fast-client script.
+
+Protocol: a client connects to the Unix socket and sends one line
+"<voice>\\t<text>\\n". The server replies with "OK\\n" once playback has
+finished. If the client disconnects early (user interrupted), playback stops.
+"""
+
+import glob
+import os
+import select
+import signal
+import socket
+import subprocess
+import sys
+import time
+import unicodedata
+
+PIPER = os.path.expanduser("~/.local/bin/piper")
+
+# voice name -> (model path, length_scale)
+VOICES = {
+    "amy": (os.path.expanduser("~/.local/share/piper-voices/en_US-amy-medium.onnx"), "0.32"),
+    "norwegian": (os.path.expanduser("~/.local/share/piper-voices/no_NO-talesyntese-medium.onnx"), "0.32"),
+    "amy17": (os.path.expanduser("~/.local/share/piper-voices/en_US-amy-medium.onnx"), "0.6"),
+    "norwegian17": (os.path.expanduser("~/.local/share/piper-voices/no_NO-talesyntese-medium.onnx"), "0.6"),
+}
+DEFAULT_VOICE = "amy"
+
+PLAYER = "aplay"
+SOCKET_PATH = "/tmp/piper-fast-{}.sock".format(os.getuid())
+BASEDIR = "/tmp/piper-fast-{}".format(os.getuid())
+DEBUG = os.environ.get("PIPER_FAST_DEBUG")
+
+SKIP_CATEGORIES = {"So", "Sk", "Co", "Cf", "Cc", "Cn"}
+KEEP_CONTROL = {"\n", "\t", "\r"}
+SKIP_RANGES = (
+    (0x2190, 0x21FF),
+    (0x27F0, 0x27FF),
+    (0x2900, 0x297F),
+    (0x2B00, 0x2BFF),
+)
+
+
+def log(*args):
+    if DEBUG:
+        print("[piper-fast]", *args, file=sys.stderr, flush=True)
+
+
+def filter_text(data):
+    out = []
+    for char in data:
+        if char in KEEP_CONTROL:
+            out.append(char)
+            continue
+        code = ord(char)
+        if any(lo <= code <= hi for lo, hi in SKIP_RANGES):
+            continue
+        if unicodedata.category(char) in SKIP_CATEGORIES:
+            continue
+        out.append(char)
+    return "".join(out)
+
+
+class Voice:
+    def __init__(self, name, model, length_scale):
+        self.name = name
+        self.outdir = os.path.join(BASEDIR, name)
+        os.makedirs(self.outdir, exist_ok=True)
+        for old in glob.glob(os.path.join(self.outdir, "*.wav")):
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+        self.proc = subprocess.Popen(
+            [PIPER, "--model", model, "--output_dir", self.outdir,
+             "--length_scale", length_scale, "--sentence_silence", "0", "--quiet"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self.lines = 0
+
+    def wavs(self):
+        files = glob.glob(os.path.join(self.outdir, "*.wav"))
+        files.sort()
+        return files
+
+    def synthesize(self, text, deadline):
+        self.lines += 1
+        target = self.lines
+        try:
+            self.proc.stdin.write((text + "\n").encode("utf-8"))
+            self.proc.stdin.flush()
+        except Exception:
+            return None
+
+        path = None
+        while time.time() < deadline:
+            files = self.wavs()
+            if len(files) >= target:
+                path = files[target - 1]
+                break
+            time.sleep(0.01)
+        if not path:
+            return None
+
+        last = -1
+        stable = 0
+        while time.time() < deadline:
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                size = -1
+            if size == last and size > 44:
+                stable += 1
+                if stable >= 3:
+                    break
+            else:
+                stable = 0
+            last = size
+            time.sleep(0.02)
+        return path
+
+    def close(self):
+        try:
+            self.proc.terminate()
+        except Exception:
+            pass
+
+
+def main():
+    global DEFAULT_VOICE
+
+    os.makedirs(BASEDIR, exist_ok=True)
+
+    if os.path.exists(SOCKET_PATH):
+        try:
+            probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            probe.connect(SOCKET_PATH)
+            probe.close()
+            log("another server is already running; exiting")
+            return
+        except OSError:
+            os.remove(SOCKET_PATH)
+
+    voices = {}
+    for name, (model, length_scale) in VOICES.items():
+        if os.path.exists(model):
+            voices[name] = Voice(name, model, length_scale)
+    if not voices:
+        print("piper-fast: no voice models found", file=sys.stderr)
+        return
+    if DEFAULT_VOICE not in voices:
+        DEFAULT_VOICE = next(iter(voices))
+    log("loaded voices:", ", ".join(voices))
+
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(SOCKET_PATH)
+    server.listen(4)
+
+    state = {"player": None}
+
+    def stop_player():
+        player = state["player"]
+        if player and player.poll() is None:
+            player.terminate()
+            try:
+                player.wait(timeout=1)
+            except Exception:
+                player.kill()
+        state["player"] = None
+
+    def handle(conn):
+        conn.settimeout(5)
+        buf = b""
+        while b"\n" not in buf:
+            try:
+                chunk = conn.recv(4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            buf += chunk
+        line = buf.split(b"\n", 1)[0].decode("utf-8", "replace")
+        if "\t" in line:
+            voice_name, text = line.split("\t", 1)
+        else:
+            voice_name, text = DEFAULT_VOICE, line
+        text = filter_text(text).strip()
+        if not text:
+            conn.close()
+            return
+        voice = voices.get(voice_name.strip()) or voices[DEFAULT_VOICE]
+
+        stop_player()
+        path = voice.synthesize(text, time.time() + 15)
+        if not path:
+            conn.close()
+            return
+
+        player = subprocess.Popen(
+            [PLAYER, "-q", path],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        state["player"] = player
+        log("playing", path, "pid", player.pid)
+        conn.settimeout(None)
+        while player.poll() is None:
+            ready, _, _ = select.select([conn], [], [], 0.02)
+            if ready:
+                try:
+                    data = conn.recv(1)
+                except OSError:
+                    data = b""
+                if data == b"":
+                    stop_player()
+                    break
+            time.sleep(0.005)
+        stop_player()
+        try:
+            conn.sendall(b"OK\n")
+        except OSError:
+            pass
+        conn.close()
+
+    def cleanup(*_):
+        stop_player()
+        for voice in voices.values():
+            voice.close()
+        try:
+            os.remove(SOCKET_PATH)
+        except OSError:
+            pass
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, cleanup)
+    signal.signal(signal.SIGINT, cleanup)
+
+    while True:
+        try:
+            conn, _ = server.accept()
+        except OSError:
+            break
+        try:
+            handle(conn)
+        except Exception:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+if __name__ == "__main__":
+    main()

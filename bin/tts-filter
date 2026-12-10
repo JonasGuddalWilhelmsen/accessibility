@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Strip non-speakable symbol characters from text on stdin.
+
+Piper (through espeak-ng phonemization) announces the Unicode name of symbols
+like "black square" for characters such as U+25A0. This removes those symbol
+and control/format characters while keeping letters, digits, punctuation,
+spaces and currency/math signs.
+"""
+
+import sys
+import unicodedata
+
+SKIP_CATEGORIES = {"So", "Sk", "Co", "Cf", "Cc", "Cn"}
+KEEP_CONTROL = {"\n", "\t", "\r"}
+SKIP_RANGES = (
+    (0x2190, 0x21FF),
+    (0x27F0, 0x27FF),
+    (0x2900, 0x297F),
+    (0x2B00, 0x2BFF),
+)
+
+
+def main():
+    data = sys.stdin.read()
+    out = []
+    for char in data:
+        if char in KEEP_CONTROL:
+            out.append(char)
+            continue
+        code = ord(char)
+        if any(lo <= code <= hi for lo, hi in SKIP_RANGES):
+            continue
+        if unicodedata.category(char) in SKIP_CATEGORIES:
+            continue
+        out.append(char)
+    sys.stdout.write("".join(out))
+
+
+if __name__ == "__main__":
+    main()

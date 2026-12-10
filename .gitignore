@@ -1,0 +1,15 @@
+# Compiled Python
+__pycache__/
+*.py[co]
+
+# Generated audio
+*.wav
+
+# Logs and local state
+*.log
+*.bak
+*.bak-*
+
+# Never commit secrets
+.env
+auth.json

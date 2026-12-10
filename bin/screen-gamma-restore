@@ -1,0 +1,33 @@
+#!/usr/bin/python3
+import gi, json, os
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+BASE = os.path.expanduser("~/.local/share/screen-state/gamma-original.json")
+D = "org.gnome.Mutter.DisplayConfig"
+P = "/org/gnome/Mutter/DisplayConfig"
+
+data = json.load(open(BASE))
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+
+def call(method, params=None, reply=None):
+    return bus.call_sync(D, P, D, method, params, reply, Gio.DBusCallFlags.NONE, -1, None).unpack()
+
+
+serial, crtcs, outputs, modes, max_w, max_h = call("GetResources")
+connector = data["connector"]
+out_id = None
+for output in outputs:
+    if output[4] == connector:
+        out_id = output[0]
+crtc = None
+for entry in crtcs:
+    if out_id in entry[8] and entry[4] > 0 and entry[5] > 0:
+        crtc = entry[0]
+        break
+if crtc is None:
+    raise SystemExit("active CRTC not found")
+
+call("SetCrtcGamma", GLib.Variant("(uuaqaqaq)", (serial, crtc, data["red"], data["green"], data["blue"])))
+print("original screen gamma restored")

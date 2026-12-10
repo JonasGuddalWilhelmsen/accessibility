@@ -1,0 +1,77 @@
+#!/usr/bin/python3
+"""Save the current CRTC gamma ramps so screen-red-dim can undo itself.
+
+Writes ~/.local/share/screen-state/gamma-original.json (or the path passed as
+the first argument) with the gamma of the first active CRTC. Run this while the
+screen is in its normal, unfiltered state.
+
+Companions:
+    screen-red-dim        apply the red/dim filter
+    screen-gamma-restore  restore the saved gamma
+"""
+
+import json
+import os
+import sys
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+STATE_DIR = os.path.expanduser("~/.local/share/screen-state")
+DEFAULT_OUT = os.path.join(STATE_DIR, "gamma-original.json")
+D = "org.gnome.Mutter.DisplayConfig"
+P = "/org/gnome/Mutter/DisplayConfig"
+
+
+def call(bus, method, params=None):
+    return bus.call_sync(
+        D, P, D, method, params, None, Gio.DBusCallFlags.NONE, -1, None
+    ).unpack()
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
+
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    serial, crtcs, outputs, modes, max_w, max_h = call(bus, "GetResources")
+
+    crtc_id = None
+    connector = None
+    for entry in crtcs:
+        if entry[4] <= 0 or entry[5] <= 0:
+            continue
+        crtc_id = entry[0]
+        for output in outputs:
+            if output[0] in entry[8]:
+                connector = output[4]
+                break
+        if connector:
+            break
+
+    if crtc_id is None or connector is None:
+        raise SystemExit("active CRTC not found")
+
+    red, green, blue = call(
+        bus, "GetCrtcGamma", GLib.Variant("(uu)", (serial, crtc_id))
+    )
+
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "serial": serial,
+                "crtc": crtc_id,
+                "connector": connector,
+                "red": list(red),
+                "green": list(green),
+                "blue": list(blue),
+            },
+            fh,
+        )
+    print(f"saved gamma for {connector} to {out}")
+
+
+if __name__ == "__main__":
+    main()
