@@ -1,5 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=xbrlapi Braille Bridge
-Exec=xbrlapi -q
+Comment=Xwayland braille input bridge, with the Shift-modifier fix so shifted symbols survive injection
+Exec=sh -c "exec ~/.local/bin/xbrlapi-shift-fix.sh -q"
 NoDisplay=true

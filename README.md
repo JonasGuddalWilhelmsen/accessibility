@@ -17,6 +17,10 @@ a few notes below flag where things are Red Hat–family specific.
 - Helpers to bring a Brailliant up on BRLTTY: Bluetooth configuration and
   debugging, Norwegian 8-dot tables, an AT-SPI screen-reader bridge, and a
   fix for the USB `hidraw` problem.
+- [`braille/xbrlapi-shift-fix/`](braille/xbrlapi-shift-fix/): an
+  `LD_PRELOAD` shim so shifted symbols (`%`, capital `A`) survive xbrlapi's
+  XTest injection on Wayland, where `XkbLockModifiers` does not reach the
+  injected key events.
 - [`bin/portal-autoallow.py`](bin/portal-autoallow.py) +
   [`config/autostart/`](config/autostart/): auto-approve only the GNOME
   Remote Desktop input dialog so braille typing through `xbrlapi` does not

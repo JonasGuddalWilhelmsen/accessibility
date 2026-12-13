@@ -58,6 +58,14 @@ for f in "$ROOT"/braille/*.sh; do
   install_file "$f" "$HOME/.local/bin/$(basename "$f")" 0755
 done
 
+echo "==> xbrlapi Shift fix (Xwayland)"
+if command -v gcc >/dev/null 2>&1; then
+  "$ROOT/braille/xbrlapi-shift-fix/build.sh" || \
+    echo "  ! could not build the Shift fix; xbrlapi still works without it"
+else
+  echo "  ! gcc not found; skipping the Shift fix build (see docs/braille.md)"
+fi
+
 echo "==> systemd user service"
 install_file "$ROOT/config/systemd/piper-fast.service" \
   "$HOME/.config/systemd/user/piper-fast.service"

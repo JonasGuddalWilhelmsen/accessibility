@@ -96,6 +96,43 @@ fix this:
 `portal-autoallow.py --dump` prints the dialog tree it can see, for
 debugging when GNOME changes the dialog wording.
 
+## Shifted symbols on Wayland (xbrlapi Shift fix)
+
+On a Wayland session, `xbrlapi` injects braille input into Xwayland with
+XTest, but applies modifiers such as Shift with `XkbLockModifiers()`. Xwayland
+(under Mutter) does not include that locked modifier in the state of the
+injected key event, so shifted characters arrive wrong: dots 4‑6 (`%`) becomes
+`5`, and dots 1‑7 (capital `A`) becomes `a`. BRLTTY itself sends the correct
+characters; the loss happens in xbrlapi's injection.
+
+`braille/xbrlapi-shift-fix/` is a small `LD_PRELOAD` shim that replaces
+`XkbLockModifiers()` in xbrlapi with real modifier key presses, which Xwayland
+does forward correctly. Build it with:
+
+```bash
+braille/xbrlapi-shift-fix/build.sh   # builds ~/.local/lib/brltty/libxkb_shift_fix.so
+```
+
+and start xbrlapi through the wrapper that loads it:
+
+```bash
+xbrlapi-shift-fix.sh -q
+```
+
+`config/autostart/xbrlapi.desktop` already uses the wrapper, so a fresh login
+picks it up automatically, and `install.sh` builds the shim. The wrapper falls
+back to a plain `xbrlapi` when the shim has not been built, so nothing breaks
+without it. Set `XKB_SHIFT_FIX_DEBUG=1` in xbrlapi's environment to log every
+`XkbLockModifiers` call to `/tmp/xbrlapi-shift-fix.log`.
+
+How this was pinned down, in case it recurs:
+
+- A BrlAPI capture client at priority 100 (higher than xbrlapi/Orca) shows
+  BRLTTY emitting `SYM 0x25` (`%`) and `SYM 0x41` (`A`), so the tables are
+  fine.
+- In a Wayland-native GTK entry, a locked Shift produced `5`, while a real
+  Shift key press produced `%`.
+
 ## Configuration reference
 
 The target state of `/etc/brltty.conf` is documented in
