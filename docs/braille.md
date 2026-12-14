@@ -69,6 +69,41 @@ contraction-table none
 (A local custom table can be used instead with `text-table no-custom`; see
 [`brltty.conf.example`](../braille/brltty.conf.example).)
 
+### `brltty-fix-auth.sh` (polkit crash loop)
+
+Rewrites `/etc/brltty.conf` so BrlAPI uses only the keyfile authorization
+scheme, dropping the `+polkit` fallback:
+
+```
+api-parameters Auth=keyfile:/etc/brlapi.key+polkit   # before
+api-parameters Auth=keyfile:/etc/brlapi.key          # after
+```
+
+On Fedora with SELinux enforcing, the polkit path crashes BRLTTY: the BrlAPI
+server asks polkit whether each connecting client (Orca, `xbrlapi`) may use
+the braille device, SELinux denies `brltty_t` the lookup of the client's
+`/proc` entry, polkit replies `Process not found`, and BRLTTY retries about
+once a second until it aborts with `SIGTRAP` (a core dump in
+`polkit_authority_check_authorization_sync`, leaving the display dead).
+Keyfile-only authorization skips polkit entirely — the `brlapi` group already
+has read access to `/etc/brlapi.key`. The script backs up the config to
+`/etc/brltty.conf.before-authfix` and restarts BRLTTY.
+
+```bash
+sudo brltty-fix-auth.sh
+```
+
+### `brltty-autorestart.sh` (restart after a crash)
+
+The packaged BRLTTY unit is `Restart=no`, so a crash leaves the display dead
+until it is restarted by hand. This installs a drop-in,
+`/etc/systemd/system/brltty.service.d/restart.conf`, with `Restart=on-failure`,
+reloads systemd and restarts BRLTTY.
+
+```bash
+sudo brltty-autorestart.sh
+```
+
 ### `fix-braille.sh` (USB HID problem)
 
 Some Brailliant firmware stops exposing `hidraw` nodes after a udev rule
@@ -141,7 +176,7 @@ The target state of `/etc/brltty.conf` is documented in
 ```
 braille-driver hw
 braille-device bluetooth:AA:BB:CC:DD:EE:FF
-api-parameters Auth=keyfile:/etc/brlapi.key+polkit
+api-parameters Auth=keyfile:/etc/brlapi.key
 contraction-table none
 screen-driver lx
 text-table no-custom

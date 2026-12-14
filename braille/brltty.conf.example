@@ -22,5 +22,11 @@ screen-driver lx
 text-table no-custom
 contraction-table none
 
-# Local brlapi access, checked through polkit (typical desktop setup).
-api-parameters Auth=keyfile:/etc/brlapi.key+polkit
+# Local brlapi access through the shared authorization key, read by members
+# of the 'brlapi' group (see brltty-fix-auth.sh).
+#
+# Do NOT add a '+polkit' fallback here on Fedora/SELinux. BRLTTY would then
+# run polkit authorization for every connecting client, SELinux denies the
+# client process lookup, and BRLTTY crashes in a retry loop. See
+# docs/braille.md.
+api-parameters Auth=keyfile:/etc/brlapi.key

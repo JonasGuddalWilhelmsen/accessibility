@@ -15,8 +15,9 @@ a few notes below flag where things are Red Hat–family specific.
 [`docs/braille.md`](docs/braille.md)
 
 - Helpers to bring a Brailliant up on BRLTTY: Bluetooth configuration and
-  debugging, Norwegian 8-dot tables, an AT-SPI screen-reader bridge, and a
-  fix for the USB `hidraw` problem.
+  debugging, Norwegian 8-dot tables, an AT-SPI screen-reader bridge, a fix
+  for the USB `hidraw` problem, a fix for the polkit authorization crash
+  loop, and a restart-on-crash drop-in.
 - [`braille/xbrlapi-shift-fix/`](braille/xbrlapi-shift-fix/): an
   `LD_PRELOAD` shim so shifted symbols (`%`, capital `A`) survive xbrlapi's
   XTest injection on Wayland, where `XkbLockModifiers` does not reach the
