@@ -149,6 +149,7 @@ def next_wav(outdir, timeout=120.0):
 
 
 def main(argv=None):
+    rd.install_stop_handlers()
     ap = argparse.ArgumentParser(
         prog="read-piper",
         description="Read a document aloud with local Piper TTS.",

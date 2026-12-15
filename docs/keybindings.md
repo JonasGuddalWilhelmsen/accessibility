@@ -13,6 +13,20 @@ are installed in `~/.local/bin` (see `install.sh`).
 the active Files (Nautilus) window and opens a terminal in that folder; it
 does nothing when Files is not focused.
 
+## Stopping TTS reading
+
+Bind `~/.local/bin/tts-kill` to a shortcut so `tts`/`read-doc`/`read-piper`
+can be stopped from any window. Ctrl+Alt+S pairs with the Ctrl+Alt+R
+"Repeat OpenCode TTS" shortcut (using the `bind` helper below):
+
+```bash
+bind custom-tts-kill "Stop TTS Reading" \
+  "$HOME/.local/bin/tts-kill" "<Control><Alt>s"
+```
+
+Add the new path to the `custom-keybindings` list as shown in the next section.
+See [ai-tts.md](ai-tts.md#stopping-playback) for what the command stops.
+
 ## Recreating them with gsettings
 
 ```bash

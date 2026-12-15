@@ -52,6 +52,8 @@ a few notes below flag where things are Red Hat–family specific.
 - [`bin/read-doc`](bin/read-doc): read any document aloud (PDF, Office,
   Markdown, text) with Gemini TTS.
 - [`bin/read-piper`](bin/read-piper): the same, fully local with Piper.
+- [`bin/tts-kill`](bin/tts-kill): stop a running reading session, e.g. from a
+  global shortcut; `tts kill` in the shell does the same.
 
 **Low vision** — [`docs/screen-filters.md`](docs/screen-filters.md)
 

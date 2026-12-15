@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# tts-kill -- stop a running read-doc / read-piper reading session.
+#
+# Finds the reader process and every child it started (pw-play, piper), asks
+# them to stop, and clears the Orca-ducking lock so the screen reader can speak
+# again. Only this toolkit's reader processes and their own children are
+# matched, so unrelated audio players and voice models are left alone.
+#
+# Safe to bind to a global GNOME keyboard shortcut; see
+# docs/keybindings.md for the gsettings example.
+#
+# Environment:
+#   READ_DOC_LOCK  lock file to clear (default: /tmp/opencode-tts.speaking)
+set -u
+
+UID_NUM=$(id -u)
+LOCK=${READ_DOC_LOCK:-/tmp/opencode-tts.speaking}
+
+# Match the shebang command line (python3 .../read-doc), not just any process
+# that happens to mention the script (an editor, less, grep, ...).
+reader_re='(^|/)python[0-9.]* [^ ]*/read-(doc|piper)([[:space:]]|$)'
+
+# Never signal this script or the shell/wrapper that launched it, even if a
+# command line happens to contain something that looks like a reader.
+declare -A protected=()
+p=$$
+while [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null; do
+    protected["$p"]=1
+    p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d '[:space:]')
+done
+
+find_roots() {
+    local pid
+    while IFS= read -r pid; do
+        [ -n "$pid" ] && [ -z "${protected[$pid]:-}" ] && echo "$pid"
+    done < <(pgrep -u "$UID_NUM" -f "$reader_re" 2>/dev/null)
+}
+
+# Print the roots and all their descendants (the audio children).
+find_tree() {
+    local -a queue=("$@")
+    local -A seen=()
+    local pid child
+    while [ "${#queue[@]}" -gt 0 ]; do
+        pid=${queue[0]}
+        queue=("${queue[@]:1}")
+        [ -n "${seen[$pid]:-}" ] && continue
+        seen["$pid"]=1
+        echo "$pid"
+        while IFS= read -r child; do
+            [ -n "$child" ] && queue+=("$child")
+        done < <(pgrep -P "$pid" 2>/dev/null)
+    done
+}
+
+mapfile -t roots < <(find_roots)
+if [ "${#roots[@]}" -eq 0 ]; then
+    # A leftover lock keeps Orca muted forever after a crash. Clear it, unless
+    # the OpenCode TTS plugin is actively playing right now.
+    if [ -e "$LOCK" ] && ! pgrep -u "$UID_NUM" -f 'pw-play.*opencode-tts' \
+        >/dev/null 2>&1; then
+        rm -f "$LOCK"
+        echo "tts-kill: nothing is reading; cleared stale lock." >&2
+    else
+        echo "tts-kill: nothing is reading." >&2
+    fi
+    exit 0
+fi
+
+# TERM lets read-doc/read-piper stop the audio and remove their lock and temp
+# files. Repeat briefly in case a reader starts its next chunk meanwhile.
+last_pids=()
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    mapfile -t roots < <(find_roots)
+    [ "${#roots[@]}" -eq 0 ] && break
+    mapfile -t pids < <(find_tree "${roots[@]}")
+    last_pids=("${pids[@]}")
+    [ "${#pids[@]}" -gt 0 ] && kill -TERM "${pids[@]}" 2>/dev/null
+    sleep 0.2
+done
+
+# Escalate for anything that ignored TERM, including children that were
+# reparented when their reader exited.
+leftovers=()
+for pid in "${last_pids[@]}"; do
+    kill -0 "$pid" 2>/dev/null && leftovers+=("$pid")
+done
+mapfile -t roots < <(find_roots)
+if [ "${#roots[@]}" -gt 0 ]; then
+    mapfile -t pids < <(find_tree "${roots[@]}")
+    leftovers+=("${pids[@]}")
+fi
+if [ "${#leftovers[@]}" -gt 0 ]; then
+    kill -KILL "${leftovers[@]}" 2>/dev/null
+fi
+
+# The readers remove the lock themselves on a clean stop. This also covers a
+# hard kill or an older installed copy -- but leave the lock alone while the
+# OpenCode TTS plugin is still playing, or Orca would talk over it.
+if ! pgrep -u "$UID_NUM" -f 'pw-play.*opencode-tts' >/dev/null 2>&1; then
+    rm -f "$LOCK"
+fi
+
+echo "tts-kill: stopped TTS." >&2

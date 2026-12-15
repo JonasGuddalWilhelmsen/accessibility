@@ -88,11 +88,15 @@ The `.bashrc` snippet that ties it together:
 # Read a document aloud with AI TTS while opening it in a viewer:
 #   tts example.pdf          -> OpenRouter Gemini TTS (read-doc)
 #   tts piper example.pdf    -> local Piper (read-piper)
+#   tts kill                 -> stop whatever is being read
 tts() {
     case "${1:-}" in
         piper)
             shift
             read-piper "$@"
+            ;;
+        kill|stop)
+            tts-kill
             ;;
         *)
             read-doc "$@"
@@ -100,6 +104,27 @@ tts() {
     esac
 }
 ```
+
+## Stopping playback
+
+### `tts-kill`
+
+[`bin/tts-kill`](../bin/tts-kill) stops a running `read-doc` or `read-piper`
+session from any terminal, or from a global keyboard shortcut:
+
+```bash
+tts-kill
+tts kill          # same thing through the shell function
+```
+
+It finds the reader process and the `pw-play`/`piper` children it started, asks
+them to stop, and clears the Orca-ducking lock (`READ_DOC_LOCK`, default
+`/tmp/opencode-tts.speaking`). The lock is left alone while the OpenCode TTS
+plugin is still playing, so Orca does not start talking over it.
+
+The readers treat `SIGTERM`/`SIGHUP` like Ctrl+C: current audio stops, the lock
+file is removed, and the temporary chunk directory is cleaned up. Closing the
+terminal a reader is attached to therefore stops it too.
 
 ## Requirements
 

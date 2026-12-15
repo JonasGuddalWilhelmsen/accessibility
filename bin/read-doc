@@ -30,6 +30,7 @@ import queue
 import re
 import select
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,31 @@ PANDOC_EXTS = {".html", ".htm", ".xhtml", ".docx", ".odt", ".rtf", ".epub"}
 
 def eprint(*a):
     print(*a, file=sys.stderr, flush=True)
+
+
+def install_stop_handlers():
+    """Treat SIGTERM/SIGHUP like Ctrl+C so playback stops and cleans up."""
+    def stop(signum, frame):
+        raise KeyboardInterrupt
+
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        try:
+            signal.signal(sig, stop)
+        except (ValueError, OSError):
+            pass
+
+
+def stop_process(proc):
+    """Stop a playback child, escalating to kill if it does not exit."""
+    try:
+        proc.terminate()
+        proc.wait(timeout=2)
+    except Exception:
+        try:
+            proc.kill()
+            proc.wait(timeout=2)
+        except Exception:
+            pass
 
 
 def have(cmd):
@@ -350,13 +376,14 @@ def play(path, ctl, volume):
             ch = ctl.poll(0.15) if ctl.interactive else None
             if ch:
                 if ch in ("q", "Q", "\x03"):
-                    proc.terminate()
-                    proc.wait()
+                    stop_process(proc)
                     return "quit"
                 if ch in ("s", "S"):
-                    proc.terminate()
-                    proc.wait()
+                    stop_process(proc)
                     return "skip"
+    except BaseException:
+        stop_process(proc)
+        raise
     finally:
         if proc.poll() is None:
             proc.wait()
@@ -434,6 +461,7 @@ def open_viewer(path):
 
 
 def main(argv=None):
+    install_stop_handlers()
     ap = argparse.ArgumentParser(
         prog="read-doc",
         description="Read a document aloud with Gemini TTS while opening it.",
