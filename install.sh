@@ -123,6 +123,10 @@ install_file "$ROOT/opencode/custom-tts.ts" \
 install_file "$ROOT/opencode/opencode-tts.json" \
   "$HOME/.config/opencode/opencode-tts.json"
 
+echo "==> OpenCode CLI settings (theme + attention sounds)"
+install_file "$ROOT/opencode/cli.json" \
+  "$HOME/.config/opencode/cli.json"
+
 echo "==> OpenCode themes"
 for f in "$ROOT"/opencode/themes/*.json; do
   install_file "$f" "$HOME/.config/opencode/themes/$(basename "$f")"

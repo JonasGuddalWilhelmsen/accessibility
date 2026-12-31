@@ -43,6 +43,35 @@ this repository.
 
 Debugging: `OPENCODE_TTS_DEBUG=1` writes to `/tmp/opencode-tts-debug.log`.
 
+## Attention sounds (Alerts)
+
+OpenCode plays its own cue and can show a desktop notification for events, apart
+from the spoken replies above. This lives in the CLI settings,
+[`opencode/cli.json`](../opencode/cli.json) installed at
+`~/.config/opencode/cli.json`:
+
+```json
+"attention": {
+  "sound": true,
+  "volume": 0.7,
+  "sounds": { "permission": "~/.config/opencode/sounds/permission.wav" }
+}
+```
+
+- `sound` turns the cues on; `volume` is from 0 to 1.
+- `sounds` overrides one event at a time. The events are `default`, `question`,
+  `permission`, `error`, `done`, and `subagent_done`; anything not overridden
+  keeps the active `sound_pack` (default `opencode.default`).
+- `permission` plays while OpenCode waits for a permission decision. `done`
+  fires when a reply finishes, which is the moment the TTS plugin starts
+  speaking.
+- `notifications` shows a desktop notification, independently of the sounds.
+
+The override must be a readable WAV file; if it cannot be read, OpenCode falls
+back to the built-in sound for that event, so a bad path never silences a cue.
+This repository ignores `*.wav`, so the cue is a local file: put it at
+`~/.config/opencode/sounds/permission.wav`.
+
 ## Reading documents aloud
 
 ### `read-doc` (Gemini TTS via OpenRouter)

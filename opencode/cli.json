@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "calm-teal",
+    "mode": "dark"
+  },
+  "attention": {
+    "sound": true,
+    "volume": 0.7,
+    "sounds": {
+      "permission": "~/.config/opencode/sounds/permission.wav"
+    }
+  }
+}
