@@ -2,8 +2,9 @@
 __pycache__/
 *.py[co]
 
-# Generated audio
+# Generated audio (the shipped OpenCode attention cue is kept)
 *.wav
+!opencode/sounds/permission.wav
 
 # Logs and local state
 *.log

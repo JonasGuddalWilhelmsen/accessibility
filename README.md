@@ -57,8 +57,10 @@ a few notes below flag where things are Red Hat–family specific.
 - [`bin/read-piper`](bin/read-piper): the same, fully local with Piper.
 - [`bin/tts-kill`](bin/tts-kill): stop a running reading session, e.g. from a
   global shortcut; `tts kill` in the shell does the same.
-- [`opencode/cli.json`](opencode/cli.json): OpenCode's own attention cues
-  (permission prompt, finished reply), separate from the spoken replies.
+- [`opencode/cli.json`](opencode/cli.json) and
+  [`opencode/sounds/permission.wav`](opencode/sounds/permission.wav): OpenCode's
+  own attention cues (permission prompt, finished reply), separate from the
+  spoken replies.
 
 **Low vision** — [`docs/screen-filters.md`](docs/screen-filters.md)
 

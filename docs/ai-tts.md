@@ -69,8 +69,10 @@ from the spoken replies above. This lives in the CLI settings,
 
 The override must be a readable WAV file; if it cannot be read, OpenCode falls
 back to the built-in sound for that event, so a bad path never silences a cue.
-This repository ignores `*.wav`, so the cue is a local file: put it at
-`~/.config/opencode/sounds/permission.wav`.
+The cue is shipped as
+[`opencode/sounds/permission.wav`](../opencode/sounds/permission.wav) and
+installed to `~/.config/opencode/sounds/permission.wav`. Swap in your own WAV
+if you prefer a different sound.
 
 ## Reading documents aloud
 
