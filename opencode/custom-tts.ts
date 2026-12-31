@@ -262,11 +262,23 @@ function speakViaServer(cfg: typeof DEFAULT_CONFIG, voice: string, text: string,
 export default {
   id: "custom-tts",
   setup(ctx: any) {
-    logAlways("setup invoked")
-    // Only the newest plugin instance may speak. Hot-reloads can leave older
-    // instances subscribed; without this they each play the same reply.
+    // Only one plugin instance may speak, and it must be a *live* one.
+    // Hot-reloads and extra locations can leave several instances subscribed;
+    // without a guard they each play the same reply. A single "newest id"
+    // global is not enough: when that instance is disposed (its location is
+    // evicted, or it is hot-reloaded away) the id is left dangling and every
+    // surviving instance stays muted forever. Track the live instances instead
+    // and let the newest live one speak; disposing it promotes the next one.
     const instanceId = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-    ;(globalThis as any).__ocTtsInstance = instanceId
+    const registry = ((globalThis as any).__ocTtsRegistry ??= []) as { id: string; live: boolean }[]
+    for (let i = registry.length - 1; i >= 0; i--) if (!registry[i]?.live) registry.splice(i, 1)
+    const me = { id: instanceId, live: true }
+    registry.push(me)
+    const isCurrent = () => {
+      for (let i = registry.length - 1; i >= 0; i--) if (registry[i]?.live) return registry[i].id === instanceId
+      return false
+    }
+    logAlways("setup invoked", instanceId)
     const controller = new AbortController()
     let generation = 0
     let lastSpokenID = ""
@@ -356,7 +368,7 @@ export default {
           logAlways("subscribing to event stream")
           for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
           if (!DONE_EVENTS.has(event?.type)) continue
-          if ((globalThis as any).__ocTtsInstance !== instanceId) continue
+          if (!isCurrent()) continue
 
           const sessionID = event?.data?.sessionID ?? event?.properties?.sessionID
           if (!sessionID) continue
@@ -442,8 +454,18 @@ export default {
     })()
 
     return () => {
+      const wasCurrent = isCurrent()
       controller.abort()
-      void run("pkill", ["-f", "pw-play.*opencode-tts"])
+      me.live = false
+      const idx = registry.indexOf(me)
+      if (idx >= 0) registry.splice(idx, 1)
+      if (wasCurrent) {
+        try {
+          unlinkSync(LOCK_FILE)
+        } catch {}
+        void run("pkill", ["-f", "pw-play.*opencode-tts"])
+      }
+      logAlways("disposed", instanceId)
     }
   },
 }
