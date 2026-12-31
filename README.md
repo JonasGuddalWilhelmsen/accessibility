@@ -83,6 +83,8 @@ a few notes below flag where things are Red Hat–family specific.
 - [`opencode/themes/`](opencode/themes/): the active `calm-teal.json` (V2
   schema) and the earlier `softdark.json` palette.
 
+![A libadwaita window using the Akko Fakko colorway](docs/images/gnome-akko-fakko.png)
+
 **AT-SPI utilities**
 
 - [`bin/files-terminal`](bin/files-terminal): opens a terminal in the folder

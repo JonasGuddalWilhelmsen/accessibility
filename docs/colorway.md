@@ -51,6 +51,22 @@ keep the Calm Teal terminal palette.
 The installed user CSS files are mirrored to `gtk-dark.css` next to each
 `gtk.css`; `install.sh` does the same.
 
+## Renders
+
+GNOME / libadwaita with the Akko Fakko user CSS (ink surfaces, blue selection,
+yellow focus ring and primary action):
+
+![A libadwaita window using the Akko Fakko colorway](images/gnome-akko-fakko.png)
+
+The Calm Teal terminal palette (Terminator), with status rows that pair a
+symbol and a label with the colour:
+
+![A terminal using the Calm Teal ANSI palette](images/calm-teal-terminal.png)
+
+The OpenCode TUI with the active `calm-teal` theme:
+
+![The OpenCode TUI using the calm-teal theme](images/opencode-calm-teal.png)
+
 ## Calm Teal palette
 
 | Role | Foreground | Background | Contrast |
