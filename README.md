@@ -63,6 +63,23 @@ a few notes below flag where things are Red Hat–family specific.
   through Mutter gamma ramps.
 - [`bin/gnome-zoom.sh`](bin/gnome-zoom.sh): magnifier zoom step (±4x).
 
+**Colorway: GNOME desktop and OpenCode** — [`config/gnome/`](config/gnome/),
+[`opencode/themes/`](opencode/themes/), [`docs/colorway.md`](docs/colorway.md)
+
+- Calm Teal: a low-glare, LHON-friendly dark suite — the `CalmTeal` GTK3
+  theme derived from Adwaita (with Terminator tab/pane chrome), a Terminator
+  palette, a Ptyxis palette, and the `calm-teal` OpenCode theme.
+- Akko Fakko: GTK3 and GTK4/libadwaita user CSS that pins surfaces, selection
+  pairs, the yellow focus ring, and status colours (ink surfaces, blue
+  selection). It wins over the base theme for widget colours.
+- Both palettes follow the same rules: no pure black or white, primary text
+  at 7:1 or better, muted text at 4.5:1 or better, selection always sets
+  foreground and background together, and status never relies on colour
+  alone. [`config/gnome/check-contrast.py`](config/gnome/check-contrast.py)
+  measures the shipped GTK4 CSS pairs.
+- [`opencode/themes/`](opencode/themes/): the active `calm-teal.json` (V2
+  schema) and the earlier `softdark.json` palette.
+
 **AT-SPI utilities**
 
 - [`bin/files-terminal`](bin/files-terminal): opens a terminal in the folder
@@ -77,9 +94,12 @@ keyboard shortcuts that tie these together.
 ```
 bin/       command-line tools; install to ~/.local/bin
 braille/   system-level BRLTTY helpers (need sudo); see docs/braille.md
-config/    autostart entries, systemd unit, speech-dispatcher config
+config/    autostart entries, systemd unit, speech-dispatcher config,
+           and config/gnome/ with the colorway (GTK CSS + theme, Terminator,
+           Ptyxis)
 orca/      Orca extensions and an example profile backup
-opencode/  OpenCode TTS plugin and its config
+opencode/  OpenCode TTS plugin and its config, plus themes/ with the
+           OpenCode colorway
 docs/      setup and background notes
 ```
 
@@ -100,7 +120,11 @@ Then:
    autostart entries.
 3. Set up the keyboard shortcuts (see
    [docs/keybindings.md](docs/keybindings.md)).
-4. For the braille display, run the helpers in `braille/` (they edit
+4. Turn on the GNOME colorway: the files are installed, then set
+   `color-scheme prefer-dark`, `gtk-theme CalmTeal`, and
+   `accent-color blue` with `gsettings` (see
+   [docs/colorway.md](docs/colorway.md)).
+5. For the braille display, run the helpers in `braille/` (they edit
    `/etc`; see [docs/braille.md](docs/braille.md)).
 
 Dependencies per component are listed in each doc. In short: Python 3 with
@@ -130,6 +154,7 @@ Everything private has been replaced before publishing:
 
 ## License
 
-MIT — see [LICENSE](LICENSE). A few config files carry their upstream
-notices (for example `espeak-ng.conf` is adapted from espeak-ng and is
-GPL-2.0-or-later).
+MIT — see [LICENSE](LICENSE). A few files carry their upstream notices:
+`espeak-ng.conf` is adapted from espeak-ng (GPL-2.0-or-later), and the
+`CalmTeal` GTK3 theme under `config/gnome/themes/` is generated from GTK's
+Adwaita theme (LGPL-2.1-or-later).

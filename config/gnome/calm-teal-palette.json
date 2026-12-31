@@ -1,0 +1,146 @@
+{
+  "name": "Calm Teal",
+  "description": "LHON-friendly Terminator scheme: dark neutral teal-tinted surface, softened off-white text, low-saturation accents separated by luminance.",
+  "background": "#111718",
+  "foreground": {
+    "hex": "#e7ecea",
+    "contrast_vs_background": 15.16
+  },
+  "cursor": {
+    "bg": "#e7ecea",
+    "fg": "#111718",
+    "contrast": 15.16
+  },
+  "title": {
+    "transmit": {
+      "fg": "#e7ecea",
+      "bg": "#172b2d",
+      "contrast": 12.38
+    },
+    "receive": {
+      "fg": "#e7ecea",
+      "bg": "#192e31",
+      "contrast": 11.91
+    },
+    "inactive": {
+      "fg": "#a4b2b1",
+      "bg": "#0e1415",
+      "contrast": 8.48
+    }
+  },
+  "ansi": [
+    {
+      "index": 0,
+      "name": "black",
+      "role": "muted grey",
+      "hex": "#7c8985",
+      "contrast_vs_background": 4.98
+    },
+    {
+      "index": 1,
+      "name": "red",
+      "role": "dusty rose",
+      "hex": "#c88f8a",
+      "contrast_vs_background": 6.69
+    },
+    {
+      "index": 2,
+      "name": "green",
+      "role": "sage",
+      "hex": "#87b398",
+      "contrast_vs_background": 7.7
+    },
+    {
+      "index": 3,
+      "name": "yellow",
+      "role": "sand",
+      "hex": "#d3c19b",
+      "contrast_vs_background": 10.24
+    },
+    {
+      "index": 4,
+      "name": "blue",
+      "role": "steel blue",
+      "hex": "#7393ab",
+      "contrast_vs_background": 5.6
+    },
+    {
+      "index": 5,
+      "name": "magenta",
+      "role": "mauve",
+      "hex": "#a98eaf",
+      "contrast_vs_background": 6.19
+    },
+    {
+      "index": 6,
+      "name": "cyan",
+      "role": "soft aqua",
+      "hex": "#92c2c1",
+      "contrast_vs_background": 9.24
+    },
+    {
+      "index": 7,
+      "name": "white",
+      "role": "soft white",
+      "hex": "#d7dfdc",
+      "contrast_vs_background": 13.35
+    },
+    {
+      "index": 8,
+      "name": "bright black",
+      "role": "grey (comments)",
+      "hex": "#9aa6a2",
+      "contrast_vs_background": 7.2
+    },
+    {
+      "index": 9,
+      "name": "bright red",
+      "role": "light rose",
+      "hex": "#dbaaa5",
+      "contrast_vs_background": 8.89
+    },
+    {
+      "index": 10,
+      "name": "bright green",
+      "role": "light sage",
+      "hex": "#a4c8b1",
+      "contrast_vs_background": 9.9
+    },
+    {
+      "index": 11,
+      "name": "bright yellow",
+      "role": "light sand",
+      "hex": "#e3d3b1",
+      "contrast_vs_background": 12.26
+    },
+    {
+      "index": 12,
+      "name": "bright blue",
+      "role": "light steel",
+      "hex": "#91acc1",
+      "contrast_vs_background": 7.65
+    },
+    {
+      "index": 13,
+      "name": "bright magenta",
+      "role": "light mauve",
+      "hex": "#bea8c4",
+      "contrast_vs_background": 8.27
+    },
+    {
+      "index": 14,
+      "name": "bright cyan",
+      "role": "light aqua",
+      "hex": "#abd3d2",
+      "contrast_vs_background": 11.19
+    },
+    {
+      "index": 15,
+      "name": "bright white",
+      "role": "off-white",
+      "hex": "#e8edeb",
+      "contrast_vs_background": 15.3
+    }
+  ],
+  "palette_string": "#7c8985:#c88f8a:#87b398:#d3c19b:#7393ab:#a98eaf:#92c2c1:#d7dfdc:#9aa6a2:#dbaaa5:#a4c8b1:#e3d3b1:#91acc1:#bea8c4:#abd3d2:#e8edeb"
+}

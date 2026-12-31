@@ -48,8 +48,33 @@ install_file() {
   installed=$((installed + 1))
 }
 
+install_tree() {
+  local src="$1" dst="$2" mode="${3:-0644}"
+  local added=0 same=0 kept=0 rel f
+  while IFS= read -r -d '' f; do
+    rel="${f#"$src"/}"
+    if [ -e "$dst/$rel" ]; then
+      if cmp -s "$f" "$dst/$rel"; then
+        same=$((same + 1))
+        continue
+      fi
+      if [ "$FORCE" -ne 1 ]; then
+        echo "  ! $dst/$rel differs; keeping it (use --force to overwrite)"
+        kept=$((kept + 1))
+        continue
+      fi
+    fi
+    install -D -m "$mode" "$f" "$dst/$rel"
+    added=$((added + 1))
+  done < <(find "$src" -type f -print0)
+  echo "  + $dst ($added installed/updated, $same up to date, $kept kept)"
+  installed=$((installed + added + same))
+  skipped=$((skipped + kept))
+}
+
 echo "==> command-line tools -> ~/.local/bin"
 for f in "$ROOT"/bin/*; do
+  [ -f "$f" ] || continue
   install_file "$f" "$HOME/.local/bin/$(basename "$f")" 0755
 done
 
@@ -98,6 +123,27 @@ install_file "$ROOT/opencode/custom-tts.ts" \
 install_file "$ROOT/opencode/opencode-tts.json" \
   "$HOME/.config/opencode/opencode-tts.json"
 
+echo "==> OpenCode themes"
+for f in "$ROOT"/opencode/themes/*.json; do
+  install_file "$f" "$HOME/.config/opencode/themes/$(basename "$f")"
+done
+
+echo "==> GNOME colorway"
+install_file "$ROOT/config/gnome/gtk-4.0/gtk.css" \
+  "$HOME/.config/gtk-4.0/gtk.css"
+install_file "$ROOT/config/gnome/gtk-4.0/gtk.css" \
+  "$HOME/.config/gtk-4.0/gtk-dark.css"
+install_file "$ROOT/config/gnome/gtk-3.0/gtk.css" \
+  "$HOME/.config/gtk-3.0/gtk.css"
+install_file "$ROOT/config/gnome/gtk-3.0/gtk.css" \
+  "$HOME/.config/gtk-3.0/gtk-dark.css"
+install_tree "$ROOT/config/gnome/themes/CalmTeal" \
+  "$HOME/.local/share/themes/CalmTeal"
+install_file "$ROOT/config/gnome/terminator/config" \
+  "$HOME/.config/terminator/config"
+install_file "$ROOT/config/gnome/ptyxis/Calm Teal.palette" \
+  "$HOME/.local/share/org.gnome.Ptyxis/palettes/Calm Teal.palette"
+
 printf 'Installed: %d file(s), skipped: %d.\n' "$installed" "$skipped"
 
 cat <<'EOF'
@@ -107,6 +153,12 @@ Next steps:
   2. Restart speech-dispatcher and Orca; log out and back in for the
      autostart entries.
   3. Set up the GNOME keyboard shortcuts (see docs/keybindings.md).
-  4. Set up the braille display if you have not already (see
+  4. Turn on the GNOME colorway (see docs/colorway.md):
+       gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+       gsettings set org.gnome.desktop.interface gtk-theme CalmTeal
+       gsettings set org.gnome.desktop.interface accent-color blue
+     then restart apps or log out and back in. Pick the Calm Teal palette
+     for the default profile in Ptyxis.
+  5. Set up the braille display if you have not already (see
      docs/braille.md; the braille/ scripts need sudo).
 EOF

@@ -1,0 +1,154 @@
+/* ==========================================================================
+ * Akko Fakko — LHON-friendly dark theme for GTK3
+ * --------------------------------------------------------------------------
+ * Installed at:  ~/.config/gtk-3.0/gtk.css   (mirrored to gtk-dark.css)
+ *
+ * GTK3 apps read user CSS above the theme, so this carries the same palette as
+ * the GTK4 side without touching the installed theme in
+ * ~/.local/share/themes/. It covers the GTK3 theme colours and the widgets a
+ * file chooser, a list or a text field actually uses.
+ *
+ *   window #0f1317 · view #12181f · headerbar/sidebar #151c23 · card #1b2229
+ *   text #f4f5f2 (15.9:1) · muted #b9c6d2 (10.1:1)
+ *   selection #13243a with off-white #f4f5f2 (14.3:1) · focus ring #f2ce45
+ * ========================================================================== */
+
+/* GTK3's own theme colours. @theme_selected_bg_color and its fg go together:
+   a background without its foreground is what leaves dark text on a dark box. */
+@define-color theme_bg_color            #0f1317;
+@define-color theme_fg_color            #f4f5f2;
+@define-color theme_base_color          #12181f;
+@define-color theme_text_color          #f4f5f2;
+@define-color theme_selected_bg_color   #13243a;
+@define-color theme_selected_fg_color   #f4f5f2;
+@define-color theme_unfocused_bg_color  #0f1317;
+@define-color theme_unfocused_fg_color  #f4f5f2;
+@define-color theme_unfocused_base_color #12181f;
+@define-color theme_unfocused_text_color #f4f5f2;
+@define-color theme_unfocused_selected_bg_color #13243a;
+@define-color theme_unfocused_selected_fg_color #f4f5f2;
+
+@define-color insensitive_bg_color      #12181f;
+@define-color insensitive_fg_color      #b9c6d2;
+@define-color insensitive_base_color    #12181f;
+
+@define-color borders                   #6b7b8b;
+@define-color unfocused_borders         #586672;
+@define-color content_view_bg           #12181f;
+@define-color text_view_bg              #12181f;
+
+@define-color headerbar_bg_color        #151c23;
+@define-color headerbar_fg_color        #f4f5f2;
+@define-color headerbar_border_color    #6b7b8b;
+@define-color headerbar_backdrop_color  #0f1317;
+
+@define-color sidebar_bg_color          #151c23;
+@define-color sidebar_fg_color          #f4f5f2;
+@define-color sidebar_backdrop_color    #0f1317;
+
+@define-color menu_bg_color             #1b2229;
+@define-color menu_fg_color             #f4f5f2;
+@define-color popover_bg_color          #232d38;
+@define-color popover_fg_color          #f4f5f2;
+
+@define-color accent_color              #a8c8ff;
+@define-color accent_bg_color           #a8c8ff;
+@define-color accent_fg_color           #0f1317;
+
+@define-color warning_color             #f2ce45;
+@define-color warning_bg_color          #f2ce45;
+@define-color warning_fg_color          #161a16;
+@define-color error_color               #ffc7be;
+@define-color error_bg_color            #ffb4a8;
+@define-color error_fg_color            #2a1012;
+@define-color destructive_bg_color      #ffb4a8;
+@define-color destructive_fg_color      #2a1012;
+@define-color success_color             #b6e7de;
+@define-color success_bg_color          #9ad7cb;
+@define-color success_fg_color          #0f1317;
+
+/* Selection, everywhere GTK3 draws it. Both colours, always. */
+.view:selected,
+.view:selected:focus,
+.view:selected:hover,
+iconview:selected,
+iconview:selected:focus,
+treeview.view:selected,
+treeview.view:selected:focus,
+list row:selected,
+list row:selected:focus,
+flowbox flowboxchild:selected,
+flowboxchild:selected,
+row:selected {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+  border: 1px solid #4a6a8f;
+}
+
+.view:selected label,
+.view:selected cell,
+row:selected label,
+flowboxchild:selected label,
+treeview.view:selected label {
+  color: @theme_selected_fg_color;
+}
+
+entry selection,
+textview text selection,
+textview > text selection,
+label selection {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+}
+
+/* Rows that are only hovered stay quiet, so selection keeps its meaning. */
+list row:hover:not(:selected),
+.view:hover:not(:selected) {
+  background-color: rgba(74, 106, 143, 0.28);
+}
+
+/* Focus: the yellow marker, on the dark surfaces. */
+*:focus,
+*:focus-within,
+button:focus,
+entry:focus,
+treeview.view:focus {
+  outline-color: #f2ce45;
+}
+
+/* Checked and active states take the blue with ink. */
+checkbutton check:checked,
+radiobutton radio:checked,
+switch:checked,
+togglebutton:checked {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+  border-color: @theme_selected_fg_color;
+}
+
+button.suggested-action {
+  background-color: #f2ce45;
+  color: #161a16;
+  border-color: #f2ce45;
+}
+
+button.destructive-action {
+  background-color: #ffb4a8;
+  color: #2a1012;
+  border-color: #ffb4a8;
+}
+
+link, button.link { color: #a8c8ff; }
+
+/* Menus and popovers: the card surface with legible text. */
+menu, .menu, popover, .popover {
+  background-color: @menu_bg_color;
+  color: @menu_fg_color;
+}
+menu menuitem:selected,
+.menu menuitem:selected,
+popover modelbutton:selected,
+popover modelbutton:hover {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+}

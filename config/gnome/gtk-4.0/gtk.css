@@ -1,0 +1,302 @@
+/* ==========================================================================
+ * Akko Fakko — LHON-friendly dark theme for GTK4 / libadwaita
+ * --------------------------------------------------------------------------
+ * Installed at:  ~/.config/gtk-4.0/gtk.css   (mirrored to gtk-dark.css)
+ *
+ * Applies to every libadwaita app: Files (Nautilus), GNOME Settings, Text
+ * Editor, Console, Ptyxis, Calculator, System Monitor, Disks, Weather, Photos.
+ * Loaded as *user CSS*, which has the highest priority, so it wins over the
+ * built-in Adwaita stylesheet.
+ *
+ * The palette is the one the macro tracker uses (see the app's README): ink
+ * surfaces, blues, and one dandelion yellow. The rules behind it:
+ *
+ *   - Primary text >= 7:1 (WCAG AAA) on every surface it is used on.
+ *   - Secondary text >= 4.5:1. Borders, focus rings and icons >= 3:1.
+ *   - Blues carry "selected / active". Yellow carries "act" and the focus ring.
+ *   - Selection always sets a background AND its matching foreground together,
+ *     because a background on its own is how you get dark text on a dark box.
+ *   - Nothing means anything by hue alone: status is always icon + text too.
+ *
+ * Surface map                      text #f4f5f2   muted #b9c6d2
+ *   window      #0f1317                 15.9:1          10.1:1
+ *   view        #12181f                 15.3:1           9.7:1
+ *   headerbar   #151c23                 14.8:1           9.4:1
+ *   sidebar     #151c23                 14.8:1           9.4:1
+ *   card        #1b2229                 13.6:1           8.7:1
+ *   dialog      #1b2229                 13.6:1           8.7:1
+ *   popover     #232d38                 11.7:1           7.5:1
+ *   raised      #293540                 10.4:1           6.7:1
+ * Selection   #13243a with off-white #f4f5f2 (14.3:1) and a 1px edge #4a6a8f
+ *             (3.3:1) — the same dark the OpenCode TUI uses for an element, so
+ *             the two match on screen. A light fill across a whole row is glare,
+ *             so the light blue is kept for the small controls only.
+ * Focus ring  #f2ce45 (12.2:1 on ink) — the one thing that must never be lost.
+ * Warning     #f2ce45 / #161a16 (11.5:1)   Success #9ad7cb / #0f1317 (11.0:1)
+ * Error       #ffb4a8 / #2a1012 (10.6:1)   Borders #6b7b8b (3.4:1 on a card)
+ * ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 1. Named colours. libadwaita's own stylesheet references @name, so these
+ *    keep its internal lookups resolving to this palette.
+ * -------------------------------------------------------------------------- */
+@define-color accent_bg_color      #a8c8ff;
+@define-color accent_fg_color      #0f1317;
+@define-color accent_color         #a8c8ff;
+
+@define-color destructive_bg_color #ffb4a8;
+@define-color destructive_fg_color #2a1012;
+@define-color destructive_color    #ffc7be;
+
+@define-color success_bg_color     #9ad7cb;
+@define-color success_fg_color     #0f1317;
+@define-color success_color        #b6e7de;
+
+@define-color warning_bg_color     #f2ce45;
+@define-color warning_fg_color     #161a16;
+@define-color warning_color        #f2ce45;
+
+@define-color error_bg_color       #ffb4a8;
+@define-color error_fg_color       #2a1012;
+@define-color error_color          #ffc7be;
+
+/* Surfaces + foregrounds */
+@define-color window_bg_color            #0f1317;
+@define-color window_fg_color            #f4f5f2;
+@define-color view_bg_color              #12181f;
+@define-color view_fg_color              #f4f5f2;
+@define-color headerbar_bg_color         #151c23;
+@define-color headerbar_fg_color         #f4f5f2;
+@define-color headerbar_border_color     #6b7b8b;
+@define-color headerbar_backdrop_color   #0f1317;
+@define-color headerbar_shade_color      RGB(0 4 8 / 36%);
+@define-color headerbar_darker_shade_color RGB(0 3 6 / 90%);
+@define-color sidebar_bg_color           #151c23;
+@define-color sidebar_fg_color           #f4f5f2;
+@define-color sidebar_backdrop_color     #0f1317;
+@define-color sidebar_border_color       RGB(0 4 8 / 36%);
+@define-color sidebar_shade_color        RGB(0 4 8 / 25%);
+@define-color secondary_sidebar_bg_color       #12181f;
+@define-color secondary_sidebar_fg_color       #f4f5f2;
+@define-color secondary_sidebar_backdrop_color #0f1317;
+@define-color secondary_sidebar_border_color   RGB(0 4 8 / 36%);
+@define-color secondary_sidebar_shade_color    RGB(0 4 8 / 25%);
+@define-color card_bg_color              #1b2229;
+@define-color card_fg_color              #f4f5f2;
+@define-color card_shade_color           RGB(0 4 8 / 36%);
+@define-color dialog_bg_color            #1b2229;
+@define-color dialog_fg_color            #f4f5f2;
+@define-color popover_bg_color           #232d38;
+@define-color popover_fg_color           #f4f5f2;
+@define-color popover_shade_color        RGB(0 4 8 / 25%);
+@define-color thumbnail_bg_color         #1b2229;
+@define-color thumbnail_fg_color         #f4f5f2;
+@define-color shade_color                RGB(0 4 8 / 25%);
+@define-color scrollbar_outline_color    RGB(0 3 6 / 95%);
+
+/* --------------------------------------------------------------------------
+ * 2. The custom properties libadwaita actually reads. Every one it defines is
+ *    pinned here, so nothing falls back to a built-in Adwaita colour.
+ * -------------------------------------------------------------------------- */
+:root {
+  --accent-bg-color: #a8c8ff;
+  --accent-fg-color: #0f1317;
+  --accent-color: #a8c8ff;
+
+  --destructive-bg-color: #ffb4a8;
+  --destructive-fg-color: #2a1012;
+  --destructive-color: #ffc7be;
+
+  --success-bg-color: #9ad7cb;
+  --success-fg-color: #0f1317;
+  --success-color: #b6e7de;
+
+  --warning-bg-color: #f2ce45;
+  --warning-fg-color: #161a16;
+  --warning-color: #f2ce45;
+
+  --error-bg-color: #ffb4a8;
+  --error-fg-color: #2a1012;
+  --error-color: #ffc7be;
+
+  --window-bg-color: #0f1317;
+  --window-fg-color: #f4f5f2;
+  --view-bg-color: #12181f;
+  --view-fg-color: #f4f5f2;
+  --headerbar-bg-color: #151c23;
+  --headerbar-fg-color: #f4f5f2;
+  --headerbar-border-color: #6b7b8b;
+  --headerbar-backdrop-color: #0f1317;
+  --headerbar-shade-color: RGB(0 4 8 / 36%);
+  --headerbar-darker-shade-color: RGB(0 3 6 / 90%);
+  --sidebar-bg-color: #151c23;
+  --sidebar-fg-color: #f4f5f2;
+  --sidebar-backdrop-color: #0f1317;
+  --sidebar-border-color: RGB(0 4 8 / 36%);
+  --sidebar-shade-color: RGB(0 4 8 / 25%);
+  --secondary-sidebar-bg-color: #12181f;
+  --secondary-sidebar-fg-color: #f4f5f2;
+  --secondary-sidebar-backdrop-color: #0f1317;
+  --secondary-sidebar-border-color: RGB(0 4 8 / 36%);
+  --secondary-sidebar-shade-color: RGB(0 4 8 / 25%);
+  --card-bg-color: #1b2229;
+  --card-fg-color: #f4f5f2;
+  --card-shade-color: RGB(0 4 8 / 36%);
+  --dialog-bg-color: #1b2229;
+  --dialog-fg-color: #f4f5f2;
+  --popover-bg-color: #232d38;
+  --popover-fg-color: #f4f5f2;
+  --popover-shade-color: RGB(0 4 8 / 25%);
+  --thumbnail-bg-color: #1b2229;
+  --thumbnail-fg-color: #f4f5f2;
+  --shade-color: RGB(0 4 8 / 25%);
+  --scrollbar-outline-color: RGB(0 3 6 / 95%);
+
+  --overview-bg-color: #0f1317;
+  --overview-fg-color: #f4f5f2;
+  --active-toggle-bg-color: RGB(168 200 255 / 30%);
+  --active-toggle-fg-color: #f4f5f2;
+
+  /* the four pairs the rules below point at, named once so the checker in
+     tools/gnome_theme.py can measure exactly what ships */
+  --akko-selected-bg: #13243a;
+  --akko-selected-fg: #f4f5f2;
+  --akko-selected-edge: #4a6a8f;
+  --akko-focus: #f2ce45;
+  --akko-border: #6b7b8b;
+  --akko-action-bg: #f2ce45;
+  --akko-action-fg: #161a16;
+  --akko-destructive-bg: #ffb4a8;
+  --akko-destructive-fg: #2a1012;
+
+  --border-opacity: 15%;
+  --dim-opacity: 58%;
+  --disabled-opacity: 60%;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Selection. This is the fix for dark text on a dark selected row.
+ *
+ *    A selected row needs its background and its foreground set *together*, on
+ *    every widget a file manager can use: the list and column views, the grid
+ *    view, the flow box, the sidebar, and the text selection inside entries and
+ *    text views. Setting only the background leaves the app's own dark
+ *    foreground in place, which is exactly the unreadable pair this replaces.
+ *
+ *    The fill is the dark the OpenCode TUI uses for an element (#13243a), with
+ *    off-white text at 14.3:1, and a 1px edge in #4a6a8f (3.3:1) so the box is
+ *    still a shape on a dark surface. A light fill across a whole row is glare.
+ * -------------------------------------------------------------------------- */
+row:selected,
+row:selected:hover,
+row:selected:focus,
+list > row:selected,
+listview > row:selected,
+columnview > listview > row:selected,
+columnview > listview > row:selected > cell,
+columnview > header > button:selected,
+gridview > child:selected,
+gridview > child:selected:hover,
+child:selected,
+flowbox > flowboxchild:selected,
+flowboxchild:selected,
+.navigation-sidebar > row:selected,
+.sidebar > row:selected,
+.view:selected,
+.view:selected:focus,
+.view:selected:hover {
+  background-color: var(--akko-selected-bg);
+  color: var(--akko-selected-fg);
+  outline: 1px solid var(--akko-selected-edge);
+  outline-offset: -1px;
+}
+
+/* The text inside a selected row, wherever the app puts its own colour back */
+row:selected label,
+row:selected image,
+row:selected cell,
+row:selected text,
+row:selected .dim-label,
+row:selected .caption,
+.view:selected label,
+.view:selected image,
+gridview > child:selected label,
+flowboxchild:selected label {
+  color: var(--akko-selected-fg);
+}
+
+/* Selected text inside an entry, a text view or a label */
+textview > text selection,
+entry > text selection,
+entry selection,
+text selection,
+label selection {
+  background-color: var(--akko-selected-bg);
+  color: var(--akko-selected-fg);
+}
+
+/* The hover tint follows the same reasoning: a hint of the navy, never bright. */
+row:hover:not(:selected),
+listview > row:hover:not(:selected),
+gridview > child:hover:not(:selected) {
+  background-color: color-mix(in srgb, #4a6a8f 28%, transparent);
+}
+
+/* Multi-selection rubber band and the "selected" tint on a grid cell */
+gridview > child:selected,
+flowboxchild:selected { outline-color: var(--akko-selected-fg); }
+
+/* --------------------------------------------------------------------------
+ * 4. Focus. Yellow, because it is the one colour that is never missed on a
+ *    dark surface (12.2:1) and the app uses it for exactly this: the marker
+ *    that says where you are.
+ * -------------------------------------------------------------------------- */
+:focus-visible,
+row:focus-visible,
+button:focus-visible,
+entry:focus-visible,
+checkbutton:focus-visible,
+switch:focus-visible {
+  outline: 2px solid var(--akko-focus);
+  outline-offset: 1px;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. A few high-visibility pieces, so they stay right even if a future
+ *    libadwaita release changes which variable it reads.
+ * -------------------------------------------------------------------------- */
+
+/* Checked boxes, switches and the active view switcher: the blue, with ink. */
+checkbutton check:checked,
+checkbutton check:checked:hover,
+switch:checked,
+switch:checked:hover,
+togglebutton:checked,
+togglebutton:checked:hover {
+  background-color: var(--akko-selected-bg);
+  color: var(--akko-selected-fg);
+}
+checkbutton check:checked { border-color: var(--akko-selected-fg); }
+switch:checked > slider { background-color: #f4f5f2; }
+
+/* The suggested action in a dialog is the app's one yellow button. */
+button.suggested-action {
+  background-color: var(--akko-action-bg);
+  color: var(--akko-action-fg);
+  border-color: var(--akko-action-bg);
+}
+button.suggested-action:hover { background-color: #ffe27a; color: var(--akko-action-fg); }
+
+/* Destructive stays legible: light warm fill, near-black label. */
+button.destructive-action {
+  background-color: var(--akko-destructive-bg);
+  color: var(--akko-destructive-fg);
+  border-color: var(--akko-destructive-bg);
+}
+
+/* Links and standalone accent text on the dark surfaces. */
+link, button.link, label.link { color: #a8c8ff; }
+link:hover, button.link:hover { color: #d6e6ff; }
+
+/* Sidebar rows that are merely current, not selected, keep their quiet tint. */
+.navigation-sidebar > row:selected { font-weight: 700; }

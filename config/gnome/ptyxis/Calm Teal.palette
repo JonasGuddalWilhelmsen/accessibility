@@ -1,0 +1,56 @@
+[Palette]
+Name=Calm Teal
+Primary=false
+UseSystemAccent=false
+
+# Calm Teal — LHON-friendly terminal palette.
+# Dark, teal-tinted near-black background; softened off-white text;
+# low-saturation ANSI colours chosen for luminance contrast (all >= 4.5:1
+# against the background). Red/green and blue/yellow are never the only cue.
+# Background #111718   Foreground #e7ecea   (15.2:1)
+
+[Light]
+Foreground=#e7ecea
+Background=#111718
+TitlebarBackground=#141e20
+TitlebarForeground=#e7ecea
+Cursor=#e7ecea
+Color0=#7c8985
+Color1=#c88f8a
+Color2=#87b398
+Color3=#d3c19b
+Color4=#7393ab
+Color5=#a98eaf
+Color6=#92c2c1
+Color7=#d7dfdc
+Color8=#9aa6a2
+Color9=#dbaaa5
+Color10=#a4c8b1
+Color11=#e3d3b1
+Color12=#91acc1
+Color13=#bea8c4
+Color14=#abd3d2
+Color15=#e8edeb
+
+[Dark]
+Foreground=#e7ecea
+Background=#111718
+TitlebarBackground=#141e20
+TitlebarForeground=#e7ecea
+Cursor=#e7ecea
+Color0=#7c8985
+Color1=#c88f8a
+Color2=#87b398
+Color3=#d3c19b
+Color4=#7393ab
+Color5=#a98eaf
+Color6=#92c2c1
+Color7=#d7dfdc
+Color8=#9aa6a2
+Color9=#dbaaa5
+Color10=#a4c8b1
+Color11=#e3d3b1
+Color12=#91acc1
+Color13=#bea8c4
+Color14=#abd3d2
+Color15=#e8edeb

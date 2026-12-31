@@ -1,0 +1,36 @@
+[global_config]
+  tab_position = top
+  title_at_bottom = False
+
+[profiles]
+  [[default]]
+    allow_bold = True
+    bold_is_bright = False
+    background_type = solid
+    background_color = "#111718"
+    foreground_color = "#e7ecea"
+    use_theme_colors = False
+    use_system_font = False
+    font = "Adwaita Mono 14"
+    scrollbar_position = hidden
+    cursor_color_default = False
+    cursor_bg_color = "#e7ecea"
+    cursor_fg_color = "#111718"
+    palette = "#7c8985:#c88f8a:#87b398:#d3c19b:#7393ab:#a98eaf:#92c2c1:#d7dfdc:#9aa6a2:#dbaaa5:#a4c8b1:#e3d3b1:#91acc1:#bea8c4:#abd3d2:#e8edeb"
+    title_hide_sizetext = False
+    title_transmit_fg_color = "#e7ecea"
+    title_transmit_bg_color = "#172b2d"
+    title_receive_fg_color = "#e7ecea"
+    title_receive_bg_color = "#192e31"
+    title_inactive_fg_color = "#a4b2b1"
+    title_inactive_bg_color = "#0e1415"
+    title_use_system_font = True
+
+[layouts]
+  [[default]]
+    [[[window0]]]
+      type = Window
+      parent = ""
+    [[[child1]]]
+      type = Terminal
+      parent = window0

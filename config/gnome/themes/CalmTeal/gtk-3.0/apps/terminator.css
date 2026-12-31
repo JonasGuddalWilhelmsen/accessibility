@@ -1,0 +1,65 @@
+/* ==========================================================================
+ * Calm Teal — Terminator chrome (GTK3 notebook / tabs / panes)
+ * --------------------------------------------------------------------------
+ * Loaded automatically by GTK when the Adwaita GTK3 theme is active
+ * (applications directory of the user theme). Pairs with the Calm Teal
+ * terminal palette in ~/.config/terminator/config.
+ *
+ * Surfaces:  chrome #141e20   active tab #1c2a2c   hover #182426
+ * Text:      inactive #b6c3bf (10:1)   active #eef3f1 (15:1)
+ * Borders:   #243436          separator #547072
+ * ========================================================================== */
+
+/* Notebook / tab bar background */
+.terminator-terminal-window notebook > header,
+.terminator-terminal-window .notebook.header {
+    background-color: #141e20;
+    background-image: none;
+    border-color: #243436;
+    box-shadow: none;
+}
+
+/* Inactive tabs */
+.terminator-terminal-window notebook > header tab {
+    background-color: #141e20;
+    background-image: none;
+    color: #b6c3bf;
+    border-color: #243436;
+}
+
+/* Active (selected) tab */
+.terminator-terminal-window notebook > header tab:checked {
+    background-color: #1c2a2c;
+    color: #eef3f1;
+}
+
+/* Hovered tab */
+.terminator-terminal-window notebook > header tab:hover {
+    background-color: #182426;
+    color: #eef3f1;
+}
+
+/* Tab-bar buttons (new tab, close, layout, …) */
+.terminator-terminal-window notebook > header button {
+    background-color: transparent;
+    color: #b6c3bf;
+    border-color: transparent;
+}
+
+.terminator-terminal-window notebook > header button:hover {
+    background-color: #182426;
+    color: #eef3f1;
+}
+
+/* Pane dividers */
+.terminator-terminal-window .pane-separator {
+    background-color: #2b3b3d;
+    border-color: #243436;
+}
+
+/* In-window search bar */
+.terminator-terminal-window .terminator-terminal-searchbar {
+    background-color: #141e20;
+    color: #e7ecea;
+    border-color: #243436;
+}
