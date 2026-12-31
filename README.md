@@ -18,6 +18,9 @@ a few notes below flag where things are Red Hat–family specific.
   debugging, Norwegian 8-dot tables, an AT-SPI screen-reader bridge, a fix
   for the USB `hidraw` problem, a fix for the polkit authorization crash
   loop, and a restart-on-crash drop-in.
+- [`bin/brltty-reconnect-watch.py`](bin/brltty-reconnect-watch.py): a
+  user-session watchdog that restarts BRLTTY when the display reconnects, so
+  braille typing recovers without a manual restart.
 - [`braille/xbrlapi-shift-fix/`](braille/xbrlapi-shift-fix/): an
   `LD_PRELOAD` shim so shifted symbols (`%`, capital `A`) survive xbrlapi's
   XTest injection on Wayland, where `XkbLockModifiers` does not reach the

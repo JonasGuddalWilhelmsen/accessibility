@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Braille Reconnect Watch
+Comment=Restart BRLTTY and xbrlapi when the braille display reconnects, so braille typing keeps working
+Exec=sh -c "exec ~/.local/bin/brltty-reconnect-watch.py"
+Icon=preferences-desktop-accessibility
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

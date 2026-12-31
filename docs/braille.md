@@ -104,6 +104,31 @@ reloads systemd and restarts BRLTTY.
 sudo brltty-autorestart.sh
 ```
 
+### `brltty-reconnect-watch.py` (reconnect watchdog)
+
+The keystroke path is brltty → BrlAPI → xbrlapi → Xwayland, separate from the
+display output. When the Bluetooth display drops and comes back, brltty
+re-initialises the display output but the keystroke path does not always
+recover — and because brltty never *crashes*, the `Restart=on-failure` drop-in
+above never fires, so the display looks connected but nothing types until
+brltty is restarted by hand.
+
+`bin/brltty-reconnect-watch.py` runs in the user session (autostarted like
+`portal-autoallow.py`). It polls `/sys/class/hidraw` for the display
+reappearing, then restarts brltty and bounces xbrlapi. Restarting brltty needs
+root, so install the passwordless rule once:
+
+```bash
+sudo brltty-reconnect-allow.sh
+```
+
+That writes `/etc/sudoers.d/brltty-reconnect`, scoped to restarting brltty
+only (`systemctl restart brltty` or `try-restart`). The watcher logs to
+`~/.local/state/brltty-reconnect-watch.log`; run it with `--probe` to print
+what it can see and `--once` to restart immediately (for testing). Point it at
+a different display with `BRAILLIANT_HID_NAME`, or skip the xbrlapi bounce with
+`BRAILLIANT_RESTART_XBRLAPI=0`.
+
 ### `fix-braille.sh` (USB HID problem)
 
 Some Brailliant firmware stops exposing `hidraw` nodes after a udev rule
